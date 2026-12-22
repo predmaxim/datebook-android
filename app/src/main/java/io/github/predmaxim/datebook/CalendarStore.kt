@@ -11,7 +11,7 @@ import android.provider.CalendarContract.Instances
 import java.time.LocalDate
 import java.time.ZoneId
 
-data class Cal(val id: Long, val name: String, val account: String, val color: Int, val shown: Boolean)
+data class Cal(val id: Long, val name: String, val account: String, val color: Int, val visible: Boolean, val shown: Boolean)
 
 /** Календари телефона, только чтение. Методы бросают SecurityException, если доступ отозван. */
 class CalendarStore(private val context: Context) {
@@ -21,7 +21,9 @@ class CalendarStore(private val context: Context) {
     fun allowed(): Boolean =
         context.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
 
-    fun setShown(id: Long, shown: Boolean) = choices.edit().putBoolean(id.toString(), shown).apply()
+    fun setShown(cal: Cal, shown: Boolean) = choices.edit().run {
+        if (shown == cal.visible) remove("${cal.id}") else putBoolean("${cal.id}", shown)
+    }.apply()
 
     fun calendars(): List<Cal> = query(
         Calendars.CONTENT_URI,
@@ -29,7 +31,8 @@ class CalendarStore(private val context: Context) {
         order = "${Calendars.ACCOUNT_NAME}, ${Calendars.CALENDAR_DISPLAY_NAME}",
     ) {
         val id = getLong(0)
-        Cal(id, getString(1).orEmpty(), getString(2).orEmpty(), opaque(getInt(3)), choices.getBoolean(id.toString(), getInt(4) == 1))
+        val visible = getInt(4) == 1
+        Cal(id, getString(1).orEmpty(), getString(2).orEmpty(), opaque(getInt(3)), visible, choices.getBoolean("$id", visible))
     }
 
     /** События выбранных календарей вокруг [from]..[to]; точный день отбирает [ofDay]. */

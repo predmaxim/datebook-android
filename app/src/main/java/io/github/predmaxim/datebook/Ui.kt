@@ -40,6 +40,7 @@ import androidx.glance.text.TextAlign
 import androidx.glance.text.TextDecoration
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
@@ -48,6 +49,7 @@ import java.time.YearMonth
 private val TEXT = Color(0xFFF2F2F2)
 private val MUTED = Color(0xFF9A9A9A)
 private val WEEKDAY = Color(0xFF858585)
+private val WEEKEND = Color(0xFFB4B4B4)
 private val OUTSIDE = Color(0xFF6C6C6C)
 private val TODAY = Color(0xFF7D9BFF)
 private val LINE = Color(0xFF303030)
@@ -104,7 +106,7 @@ private fun Header(s: Screen, by: Step, addOn: LocalDate) =
     Box(GlanceModifier.fillMaxWidth().height(34.dp), Alignment.Center) {
         Row(GlanceModifier.fillMaxSize().padding(horizontal = 1.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
-                GlanceModifier.width(40.dp).fillMaxHeight().clickable(pick(by, s.today)).semantics { contentDescription = "Сегодня" },
+                GlanceModifier.width(40.dp).fillMaxHeight().clickable(pick(by, null)).semantics { contentDescription = "Сегодня" },
                 Alignment.Center,
             ) {
                 Image(ImageProvider(R.drawable.ic_today), null, GlanceModifier.size(20.dp))
@@ -128,7 +130,7 @@ private fun Icon(@DrawableRes icon: Int, label: String, action: Action, width: I
     }
 
 @Composable
-private fun Weekdays() = Row(GlanceModifier.fillMaxWidth().height(20.dp).padding(horizontal = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun Weekdays() = Row(GlanceModifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 2.dp)) {
     WEEKDAYS.forEach { Text(it, GlanceModifier.defaultWeight(), style(WEEKDAY, 11f, align = TextAlign.Center)) }
 }
 
@@ -136,13 +138,15 @@ private fun Weekdays() = Row(GlanceModifier.fillMaxWidth().height(20.dp).padding
 private fun androidx.glance.layout.RowScope.DayCell(day: LocalDate, s: Screen, circle: LocalDate?, outside: Boolean, action: Action) =
     Box(
         GlanceModifier.defaultWeight().fillMaxHeight().clickable(action)
-            .semantics { contentDescription = dayTitle(day, s.today) + if (day == circle && day != s.today) ", выбран" else "" },
+            .semantics { contentDescription = dayTitle(day, s.today) + if (day == circle) ", выбран" else "" },
         Alignment.Center,
     ) {
         val style = when {
             day == circle -> style(Color.White, 15f)
             day == s.today -> style(TODAY, 15f, FontWeight.Bold)
-            else -> style(if (outside) OUTSIDE else TEXT, 15f)
+            outside -> style(OUTSIDE, 15f)
+            day.dayOfWeek >= DayOfWeek.SATURDAY -> style(WEEKEND, 15f)
+            else -> style(TEXT, 15f)
         }
         val round = GlanceModifier.size(33.dp)
         Box(if (day == circle) round.background(ImageProvider(R.drawable.circle)) else round, Alignment.Center) {
@@ -177,9 +181,13 @@ private fun Notice(text: String, action: Action?) =
 
 @Composable
 private fun EventRow(e: Event, s: Screen) {
-    val alpha = if (e.declined || e.isPast(s.now, s.zone)) PAST else 1f
+    val past = e.isPast(s.now, s.zone)
+    val alpha = if (e.declined || past) PAST else 1f
+    val about = listOfNotNull(e.title, e.time(s.zone), e.calendar, "отклонено".takeIf { e.declined }, "прошло".takeIf { past }).joinToString()
+    // Высоту задаёт текст: при крупном шрифте телефона фиксированная обрезала бы вторую строку.
     Row(
-        GlanceModifier.fillMaxWidth().height(50.dp).padding(bottom = 4.dp).clickable(openEvent(e)),
+        GlanceModifier.fillMaxWidth().padding(top = 5.dp, bottom = 9.dp).clickable(openEvent(e))
+            .semantics { contentDescription = about },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Spacer(GlanceModifier.width(3.dp).height(36.dp).background(Color(e.color).copy(alpha = alpha)).cornerRadius(2.dp))
@@ -189,7 +197,7 @@ private fun EventRow(e: Event, s: Screen) {
         }
         if (e.join != null) {
             Box(
-                GlanceModifier.width(40.dp).fillMaxHeight().clickable(actionStartActivity(Intent(Intent.ACTION_VIEW, Uri.parse(e.join))))
+                GlanceModifier.width(40.dp).height(36.dp).clickable(actionStartActivity(Intent(Intent.ACTION_VIEW, Uri.parse(e.join))))
                     .semantics { contentDescription = "Войти во встречу" },
                 Alignment.Center,
             ) {
@@ -228,6 +236,8 @@ private fun openEvent(e: Event) = actionStartActivity(
 /** Для сегодня время не передаём: календарь сам предложит ближайший час, а виджет мог бы отстать. */
 private fun newEvent(day: LocalDate, s: Screen): Action {
     val intent = Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)
+        // Без своего идентификатора Android считает все «+» одним намерением, и дата берётся от последнего нарисованного.
+        .setIdentifier("$day")
     if (day != s.today) intent.putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, millis(day, 9, s))
         .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, millis(day, 10, s))
     return actionStartActivity(intent)

@@ -2,6 +2,7 @@ package io.github.predmaxim.datebook
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -23,6 +24,7 @@ import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.currentState
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -67,14 +69,17 @@ private val KIND = ActionParameters.Key<String>("kind")
 private val DAY = ActionParameters.Key<Long>("day")
 private val DELTA = ActionParameters.Key<Int>("delta")
 
-fun pick(kind: Step, day: LocalDate) = actionRunCallback<SelectDay>(actionParametersOf(KIND to kind.name, DAY to day.toEpochDay()))
+/** Без дня — сегодня на момент нажатия: картинка могла остаться вчерашней. */
+fun pick(kind: Step, day: LocalDate?) = actionRunCallback<SelectDay>(
+    if (day == null) actionParametersOf(KIND to kind.name) else actionParametersOf(KIND to kind.name, DAY to day.toEpochDay()),
+)
 
 fun stepBy(kind: Step, delta: Int) = actionRunCallback<StepBy>(actionParametersOf(KIND to kind.name, DELTA to delta))
 
 class SelectDay : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        val day = LocalDate.ofEpochDay(parameters[DAY] ?: return)
-        choose(context, glanceId, parameters) { _, _ -> day }
+        val day = parameters[DAY]?.let(LocalDate::ofEpochDay)
+        choose(context, glanceId, parameters) { _, today -> day ?: today }
     }
 }
 
@@ -108,8 +113,15 @@ suspend fun bump(context: Context): Boolean {
     var any = false
     for (widget in listOf(WeekWidget(), MonthWidget())) for (id in manager.getGlanceIds(widget.javaClass)) {
         any = true
-        updateAppWidgetState(context, id) { it[Keys.REVISION] = (it[Keys.REVISION] ?: 0) + 1 }
-        widget.update(context, id)
+        // Сбой одного виджета не должен оставить остальные без обновления, а приложение — без будильника.
+        try {
+            updateAppWidgetState(context, id) { it[Keys.REVISION] = (it[Keys.REVISION] ?: 0) + 1 }
+            widget.update(context, id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("Datebook", "виджет не обновлён", e)
+        }
     }
     return any
 }

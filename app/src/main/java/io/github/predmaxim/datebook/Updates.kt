@@ -29,26 +29,25 @@ object Updates {
             .enqueueUniqueWork(REFRESH, ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<RefreshWorker>().build())
     }
 
-    /** [watched] — вызов из самой слежки: она одноразовая, следующую ставим за ней. */
-    suspend fun refresh(context: Context, watched: Boolean = false) {
+    suspend fun refresh(context: Context) {
         val shown = bump(context)
         val store = CalendarStore(context)
         alarm(context, if (shown) boundary(store) else null)
-        val work = WorkManager.getInstance(context)
-        if (shown && store.allowed()) {
-            work.enqueueUniqueWork(WATCH, if (watched) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.KEEP, watch())
-        } else {
-            work.cancelUniqueWork(WATCH)
-        }
+        if (shown && store.allowed()) watch(context, ExistingWorkPolicy.KEEP)
+        else WorkManager.getInstance(context).cancelUniqueWork(WATCH)
     }
 
-    private fun watch() = OneTimeWorkRequestBuilder<WatchWorker>().setConstraints(
-        Constraints.Builder()
-            .addContentUriTrigger(CalendarContract.CONTENT_URI, true)
-            .setTriggerContentUpdateDelay(Duration.ofSeconds(1))
-            .setTriggerContentMaxDelay(Duration.ofSeconds(10))
-            .build(),
-    ).build()
+    /** Следить за календарём. Слежка одноразовая: сработав, она ставит следующую за собой. */
+    fun watch(context: Context, policy: ExistingWorkPolicy) {
+        val request = OneTimeWorkRequestBuilder<WatchWorker>().setConstraints(
+            Constraints.Builder()
+                .addContentUriTrigger(CalendarContract.CONTENT_URI, true)
+                .setTriggerContentUpdateDelay(Duration.ofSeconds(1))
+                .setTriggerContentMaxDelay(Duration.ofSeconds(10))
+                .build(),
+        ).build()
+        WorkManager.getInstance(context).enqueueUniqueWork(WATCH, policy, request)
+    }
 
     private fun boundary(store: CalendarStore): Long {
         val zone = ZoneId.systemDefault()
@@ -78,7 +77,12 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
 }
 
 class WatchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result = Result.success().also { Updates.refresh(applicationContext, watched = true) }
+    // Сначала новая слежка, потом чтение событий: иначе потерялось бы изменение, пришедшее между ними.
+    override suspend fun doWork(): Result {
+        Updates.watch(applicationContext, ExistingWorkPolicy.APPEND_OR_REPLACE)
+        Updates.enqueue(applicationContext)
+        return Result.success()
+    }
 }
 
 /** Будильник, перезагрузка, смена времени, пояса и языка, обновление приложения. */

@@ -89,7 +89,7 @@ class MainActivity : Activity() {
             setSize(dp(12), dp(12))
         }, null, null, null)
         setOnCheckedChangeListener { _, on ->
-            store.setShown(cal.id, on)
+            store.setShown(cal, on)
             Updates.enqueue(this@MainActivity)
         }
     })

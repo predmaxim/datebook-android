@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Виджеты календаря для Android — месяц без пометок, макет 3</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:var(--background,#fff);color:var(--foreground,#171717);font-family:var(--font-sans,system-ui)}
+h2{font-size:15px;font-weight:600;margin:0 0 10px}
+section+section{margin-top:28px}
+.row{display:flex;flex-wrap:wrap;gap:16px}
+figure{margin:0}
+figcaption{font-size:13px;line-height:1.4;color:var(--muted-foreground,#666);margin-top:8px;width:366px;max-width:100%}
+figcaption b{color:var(--foreground,#171717)}
+.screen{background:#000;padding:16px;border-radius:var(--radius,10px);width:334px}
+/* размеры сняты со снимка пользователя: 1.5 px = 1 dp, 1 dp = 1 css px */
+.w{position:relative;box-sizing:border-box;width:334px;height:564px;background:#232323;border-radius:12px;color:#f2f2f2;font-family:Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+.w button{all:unset;cursor:pointer;box-sizing:border-box}
+.w button:focus-visible{outline:2px solid #4672ff;outline-offset:-2px;border-radius:8px}
+.top{height:34px;flex:none;display:flex;align-items:center;padding:0 5px;position:relative}
+.top button{width:32px;height:32px;display:grid;place-items:center}
+.top svg{display:block}
+.nav{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center}
+.nav b{font-size:16px;font-weight:700;min-width:76px;text-align:center;white-space:nowrap}
+.nav button{color:#8a8a8a}
+.sp{flex:1}
+.g7{display:grid;grid-template-columns:repeat(7,1fr);padding:0 5px}
+.dn{height:20px;font-size:11px;color:#858585;text-align:center;line-height:20px}
+.w .day{height:36px;display:grid;place-items:center}
+.day i{font-style:normal;font-size:15px;width:33px;height:33px;border-radius:50%;display:grid;place-items:center}
+.sel i,.a .now>i{background:#4672ff;color:#fff}
+.now:not(.sel) i{color:#7d9bff;font-weight:700}
+.line{height:1px;background:#303030;margin:4px 11px 0;flex:none}
+.list{flex:1;overflow:auto;padding:8px 11px;scrollbar-width:none}
+.empty{flex:1;display:grid;place-items:center;font-size:14.5px}
+.ev{display:flex;align-items:center;min-height:46px;gap:10px}
+.ev+.ev{margin-top:4px}
+.ev s{width:3px;align-self:stretch;margin:5px 0;border-radius:2px;flex:none}
+.ev div{flex:1;min-width:0}
+.ev p{margin:0;font-size:14.5px;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev small{font-size:12px;line-height:16px;color:#9a9a9a}
+.past{opacity:.5}
+.ev svg{flex:none;color:#cfcfcf;margin-right:6px}
+/* А */
+.a .grid{flex:1;display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:1fr;padding:0 4px 4px}
+.a .c{border-top:1px solid #303030;min-width:0;overflow:hidden;display:flex!important;flex-direction:column;align-items:stretch}
+.a .c>i{font-style:normal;font-size:12px;width:20px;height:20px;margin:2px auto 1px;border-radius:50%;display:grid;place-items:center;flex:none}
+.a .now>i{font-weight:700}
+.out>i{color:#6c6c6c!important}.out .bar{opacity:.4}
+.bar{height:14px;line-height:14px;font-size:9.5px;margin:0 1px 1px;padding:0 3px;border-radius:3px;white-space:nowrap;overflow:hidden;flex:none;color:#f2f2f2}
+.bar.l{margin-right:0;border-radius:3px 0 0 3px}.bar.r{margin-left:0;border-radius:0 3px 3px 0}
+.more{font-size:9.5px;line-height:12px;color:#9a9a9a;text-align:center}
+/* Б */
+.w.b .day{height:41px;align-content:start}
+.b .day i{width:29px;height:29px;font-size:14px}
+.dots{display:flex;gap:3px;height:5px;margin-top:2px}.dots u{width:4px;height:4px;border-radius:50%}
+.b .h{font-size:12px;color:#9a9a9a;margin:0 0 4px}
+.w.b .day{height:40px;place-items:center;align-content:center}
+.w.b .day i{width:33px;height:33px;font-size:15px}
+.b .out i{color:#6c6c6c}
+#p2{height:auto;padding-bottom:8px}#p2 .line,#p2 .list,#p2 .empty{display:none}
+</style></head><body>
+<section><h2>Месяц без пометок</h2><div class="row">
+<figure><div class="screen"><div class="w b" id="p1"></div></div><figcaption><b>(а) Месяц и список дня.</b> Нажатие на день меняет список.</figcaption></figure>
+<figure><div class="screen"><div class="w b" id="p2"></div></div><figcaption><b>(б) Простой календарь.</b> Только сетка месяца, без событий.</figcaption></figure>
+</div></section>
+<script>
+const NOW=new Date(2026,11,22,14,20), M=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const MG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const DN=['пн','вт','ср','чт','пт','сб','вс'], C={'Работа':'#3b82f6','Команда':'#a855f7','Личное':'#22c55e','Семья':'#f97316'};
+const add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n), same=(a,b)=>a.toDateString()===b.toDateString();
+const mon=d=>add(d,-((d.getDay()+6)%7)), key=d=>(d.getMonth()+1)+'-'+d.getDate();
+const once={'12-4':[['16:00','17:00','Демо','Команда',1]],'12-8':[['12:00','13:00','Стоматолог','Личное']],'12-12':[['11:00','13:00','Каток','Семья']],
+'12-17':[['11:00','12:30','План квартала','Работа',1],['16:00','17:00','Демо','Команда',1]],'12-19':[['','','Ёлка','Семья']],
+'12-22':[['13:00','14:00','Обед с Олегом','Личное'],['15:00','16:00','Разбор задач','Команда',1],['17:00','18:00','Обзор дизайна','Работа',1],['20:00','21:00','Купить подарки','Семья']],
+'12-25':[['18:00','22:00','Корпоратив','Работа']],'12-31':[['22:00','23:59','Новый год','Семья']]};
+function evs(d){const r=[],w=d.getDay(),v=d>=new Date(2026,11,28)&&d<=new Date(2027,0,3);
+ if(v)r.push({t:'Отпуск',c:'Семья',all:1,l:key(d)!='1-3'&&w!=0,r:w!=1,show:w==1});
+ (once[key(d)]||[]).forEach(([a,b,t,c,j])=>r.push({a,b,t,c,j,all:!a}));
+ if(!v&&d.getFullYear()==2026){if(w>0&&w<6)r.push({a:'10:00',b:'10:15',t:'Планёрка',c:'Работа',j:1});
+  if(w==1||w==4)r.push({a:'19:00',b:'20:30',t:'Зал',c:'Личное'});}
+ return r.sort((x,y)=>(x.all?'':x.a).localeCompare(y.all?'':y.a))}
+const past=(d,e)=>{const x=add(d,0);if(e.all)return add(x,1)<=NOW;const[h,m]=e.b.split(':');x.setHours(h,m);return x<NOW};
+const svg=(p,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const head=t=>`<div class="top"><button data-go="0" aria-label="Сегодня"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="3" width="19" height="18.5" rx="4.5"/><path d="M3 8h18"/><text x="12" y="18.2" font-size="9" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">${NOW.getDate()}</text></svg></button>
+<div class="nav"><button data-go="-1" aria-label="Назад">${svg('<path d="M14.5 6l-6 6 6 6"/>',18)}</button><b>${t}</b><button data-go="1" aria-label="Вперёд">${svg('<path d="M9.5 6l6 6-6 6"/>',18)}</button></div>
+<span class="sp"></span><button aria-label="Новое событие">${svg('<path d="M12 3v18M3 12h18"/>',18)}</button><button aria-label="Меню">${svg('<path d="M12 5v.01M12 12v.01M12 19v.01" stroke-width="3"/>',18)}</button></div>`;
+const names=`<div class="g7">${DN.map(x=>`<span class="dn">${x}</span>`).join('')}</div>`;
+const list=(d,h='')=>{const e=evs(d);return e.length?`<div class="list">${h}${e.map(x=>`<div class="ev ${past(d,x)?'past':''}"><s style="background:${C[x.c]}"></s><div><p>${x.t}</p><small>${x.all?'Весь день':x.a+' – '+x.b} · ${x.c}</small></div>${x.j?svg('<rect x="2" y="6" width="13" height="12" rx="2.5" fill="currentColor"/><path d="M16 11l5-3.500v9L16 13z" fill="currentColor"/>',18):''}</div>`).join('')}</div>`:`<div class="empty">Нет событий</div>`};
+function mount(id,sel,kind){const el=document.getElementById(id);let s=sel;
+ const cls=(d,m)=>`${same(d,s)?'sel ':''}${same(d,NOW)?'now ':''}${m!=null&&d.getMonth()!=m?'out':''}`;
+ const title=()=>M[s.getMonth()]+(s.getFullYear()!=NOW.getFullYear()?' '+s.getFullYear():'');
+ function draw(){let h=head(title())+names;
+  if(kind=='week'){const m=mon(s);h+=`<div class="g7">${[0,1,2,3,4,5,6].map(i=>{const d=add(m,i);return`<button class="day ${cls(d)}" data-d="${+d}"><i>${d.getDate()}</i></button>`}).join('')}</div><div class="line"></div>`+list(s)}
+  else{const y=s.getFullYear(),mo=s.getMonth(),st=mon(new Date(y,mo,1)),n=Math.ceil((new Date(y,mo+1,0)-st+864e5)/6048e5)*7,ds=[...Array(n)].map((_,i)=>add(st,i));
+   if(kind=='a'){const max=n>35?3:4;h+=`<div class="grid">${ds.map(d=>{const e=evs(d),k=e.length>max+1?max:e.length;return`<button class="c ${cls(d,mo)}"><i>${d.getDate()}</i>${e.slice(0,k).map(x=>`<span class="bar ${x.l?'l':''} ${x.r?'r':''} ${past(d,x)?'past':''}" ${x.l&&x.r?'style="border-radius:0;margin:0 0 1px;':'style="'}background:${C[x.c]}80">${x.show===false?'&nbsp;':x.t}</span>`).join('')}${e.length>k?`<span class="more">+${e.length-k}</span>`:''}</button>`}).join('')}</div>`}
+   else h+=`<div class="g7">${ds.map(d=>`<button class="day ${cls(d,mo)}" data-d="${+d}"><i>${d.getDate()}</i></button>`).join('')}</div><div class="line"></div>`+list(s,`<p class="h">${same(s,NOW)?'Сегодня, ':''}${s.getDate()} ${MG[s.getMonth()]}</p>`)}
+  el.innerHTML=h}
+ el.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.d)s=new Date(+b.dataset.d);else if(b.dataset.go){const g=+b.dataset.go;s=!g?add(NOW,0):kind=='week'?add(s,g*7):new Date(s.getFullYear(),s.getMonth()+g,1)}else return;draw()};
+ draw()}
+mount('p1',NOW,'b');mount('p2',NOW,'b');
+</script></body></html>

@@ -1,0 +1,8 @@
+<resources>
+    <color name="widget">#232323</color>
+    <string name="app_name">Datebook</string>
+    <string name="week_name">Неделя</string>
+    <string name="week_about">Неделя и события выбранного дня</string>
+    <string name="month_name">Месяц</string>
+    <string name="month_about">Месяц. Растяни по высоте — появится список событий дня</string>
+</resources>

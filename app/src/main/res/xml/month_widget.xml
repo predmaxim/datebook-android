@@ -1,6 +1,6 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/month_about"
-    android:initialLayout="@layout/glance_default_loading_layout"
+    android:initialLayout="@layout/loading"
     android:minWidth="250dp"
     android:minHeight="266dp"
     android:minResizeWidth="245dp"

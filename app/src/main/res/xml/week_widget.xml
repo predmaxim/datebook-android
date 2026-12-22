@@ -1,6 +1,6 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/week_about"
-    android:initialLayout="@layout/glance_default_loading_layout"
+    android:initialLayout="@layout/loading"
     android:minWidth="250dp"
     android:minHeight="160dp"
     android:minResizeWidth="245dp"

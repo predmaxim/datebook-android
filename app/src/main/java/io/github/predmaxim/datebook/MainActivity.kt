@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
@@ -11,6 +12,7 @@ import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -29,6 +31,9 @@ class MainActivity : Activity() {
             setPadding(dp(20), dp(12), dp(20), dp(24))
         }
         setContentView(ScrollView(this).apply { fitsSystemWindows = true; addView(list) })
+        // После setContentView: раньше у окна нет DecorView. Без этого в светлой теме значки строки состояния белые на светлом.
+        val light = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK != Configuration.UI_MODE_NIGHT_YES
+        window.insetsController?.setSystemBarsAppearance(if (light) APPEARANCE_LIGHT_STATUS_BARS else 0, APPEARANCE_LIGHT_STATUS_BARS)
     }
 
     // Доступ и календари могли измениться, пока экран был закрыт.

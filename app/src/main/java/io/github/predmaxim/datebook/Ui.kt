@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
@@ -194,10 +193,7 @@ private fun EventRow(e: Event, s: Screen) {
                     .semantics { contentDescription = "Войти во встречу" },
                 Alignment.Center,
             ) {
-                Image(
-                    ImageProvider(R.drawable.ic_join), null, GlanceModifier.size(18.dp),
-                    colorFilter = ColorFilter.tint(ColorProvider(Color(0xFFCFCFCF).copy(alpha = alpha))),
-                )
+                Image(ImageProvider(R.drawable.ic_join), null, modifier = GlanceModifier.size(18.dp), alpha = alpha)
             }
         }
     }
